@@ -1,0 +1,84 @@
+{
+  // Treat .v files with the richer SystemVerilog grammar (also colors logic, always_ff, always_comb)
+  "files.associations": {
+    "*.v": "systemverilog"
+  },
+
+  // Stop extensions from dimming/greying tokens
+  "[verilog]": { "editor.semanticHighlighting.enabled": false },
+  "[systemverilog]": { "editor.semanticHighlighting.enabled": false },
+
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "name": "Keywords: module, assign, always, if, else, case, begin, end",
+        "scope": [
+          "keyword.other.verilog", "keyword.other.systemverilog",
+          "keyword.control.systemverilog", "storage.type.module.verilog",
+          "keyword.other.compiler.directive.verilog", "meta.preprocessor.systemverilog",
+          "punctuation.definition.directive.systemverilog"
+        ],
+        "settings": { "foreground": "#C678DD", "fontStyle": "bold" }
+      },
+      {
+        "name": "Types: wire, reg, logic, int, integer",
+        "scope": [
+          "storage.type.systemverilog", "storage.type.net.systemverilog",
+          "storage.type.vector.systemverilog", "storage.type.atom.systemverilog",
+          "storage.type.notint.systemverilog", "storage.type.built-in.systemverilog",
+          "storage.modifier.systemverilog"
+        ],
+        "settings": { "foreground": "#56B6C2" }
+      },
+      {
+        "name": "Port directions: input, output, inout",
+        "scope": ["support.type.direction.systemverilog"],
+        "settings": { "foreground": "#E5C07B" }
+      },
+      {
+        "name": "Module names",
+        "scope": [
+          "entity.name.type.module.verilog", "entity.name.type.module.systemverilog",
+          "entity.name.tag.module.identifier.verilog", "entity.name.tag.module.reference.verilog",
+          "variable.other.module.systemverilog"
+        ],
+        "settings": { "foreground": "#61AFEF", "fontStyle": "bold" }
+      },
+      {
+        "name": "Signal names",
+        "scope": ["variable.other.identifier.verilog", "variable.other.identifier.systemverilog"],
+        "settings": { "foreground": "#E6E6E6" }
+      },
+      {
+        "name": "Numbers: 4'b1010, 10, #5",
+        "scope": ["constant.numeric.verilog", "constant.numeric.systemverilog", "constant.numeric.delay.verilog",
+                  "constant.numeric.sized_integer.verilog", "constant.numeric.integer.verilog", "constant.numeric.logic.verilog",
+                  "constant.other.net.systemverilog", "constant.language.systemverilog"],
+        "settings": { "foreground": "#D19A66" }
+      },
+      {
+        "name": "Operators: & | ^ ~ = <= ?",
+        "scope": ["keyword.operator.verilog", "keyword.operator.systemverilog"],
+        "settings": { "foreground": "#56B6C2" }
+      },
+      {
+        "name": "System tasks: $display, $finish, $monitor",
+        "scope": ["support.function.system.console.tasks.verilog", "support.function.verilog",
+                  "support.function.systemverilog", "support.function.non-standard.tasks.verilog",
+                  "support.function.system.vcd.tasks.verilog"],
+        "settings": { "foreground": "#E06C75" }
+      },
+      {
+        "name": "Strings",
+        "scope": ["string.quoted.double.verilog", "string.quoted.double.systemverilog"],
+        "settings": { "foreground": "#98C379" }
+      },
+      {
+        "name": "Comments",
+        "scope": ["comment.line.double-slash.verilog", "comment.block.c-style.verilog",
+                  "comment.line.double-slash.systemverilog", "comment.block.systemverilog"],
+        "settings": { "foreground": "#7F9F7F", "fontStyle": "italic" }
+      }
+    ]
+  }
+}
