@@ -11,3 +11,35 @@
 // Run (from this folder):
 //   iverilog -g2012 -o sim 05_dff.v 05_dff_tb.v && vvp sim
 
+module DFF_tb ();
+
+    reg set, clock = 0, rset;
+    wire out;
+
+    DFF DUT (
+        .d(set), .clk(clock), .reset(rset),
+        .q(out)
+    );
+
+    always #5 clock = ~clock;
+
+    initial begin
+        rset = 1;
+        set = 1;
+        #1;
+        $monitor("time = %0t | set = %b | reset = %b | output = %b", $time, set, rset, out);
+        for (int i = 0; i < 5; i = i+1) begin
+            #5;
+            set = ~set;
+            #5;
+        end
+        rset = 0;
+        for (int i = 0; i < 5; i = i+1) begin
+            #5;
+            set = ~set;
+            #5;
+        end
+    $finish;
+    end
+
+endmodule

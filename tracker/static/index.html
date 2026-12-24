@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kepler prep</title>
+<style>
+  :root { --bg:#fafaf8; --ink:#16181d; --muted:#8a8d94; --faint:#c9cbd0; --line:#ececea; --accent:#0f6e6a;
+          --ok:#1f8a4c; --bad:#b3261e; --warn:#b8660b; --blue:#2f6fb0; --mono: ui-monospace,"Cascadia Code",Consolas,monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 56px 24px 80px; }
+  .kicker { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+  .big { font-size: 40px; font-weight: 600; letter-spacing: -.5px; margin: 6px 0 4px; }
+  .status { color: var(--muted); font-size: 15px; }
+  .status b { font-weight: 600; }
+  .status .behind { color: var(--warn); } .status .ahead { color: var(--blue); } .status .on { color: var(--ok); }
+  .track { height: 3px; background: var(--line); border-radius: 2px; margin: 18px 0 8px; overflow: hidden; }
+  .track div { height: 100%; background: var(--ink); transition: width .5s; }
+  .advice { font-size: 14px; color: var(--muted); margin: 10px 0 0; display: none; }
+  .advice.show { display: block; } .advice li { margin: 3px 0; }
+  .link { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .days { margin-top: 40px; }
+  .day { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .box { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--faint); flex: none; display: grid; place-items: center;
+         background: transparent; padding: 0; cursor: default; color: #fff; font-size: 14px; transition: all .2s; }
+  .day.current .box { border-color: var(--ink); cursor: pointer; }
+  .day.current .box:hover { background: #f0efeb; }
+  .day.done .box { background: var(--ink); border-color: var(--ink); }
+  .day.locked .box { border-style: dashed; }
+  .day .t { flex: 1; }
+  .day.done .t, .day.locked .t { color: var(--muted); }
+  .day.current .t { font-weight: 600; }
+  .day .d { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .day .d.over { color: var(--warn); }
+  .extra { padding: 0 0 18px 42px; border-bottom: 1px solid var(--line); }
+  .extra .row { display: flex; gap: 18px; margin-top: 4px; }
+  .build { display: none; margin-top: 12px; }
+  .build.show { display: block; }
+  .build p { margin: 0 0 10px; font-size: 15px; }
+  pre { font: 12.5px/1.5 var(--mono); white-space: pre-wrap; background: #f2f1ed; border-radius: 8px; padding: 12px 14px; margin: 8px 0; overflow: auto; }
+  textarea, input[type=text], input[type=number], select { width: 100%; font: inherit; border: 1px solid #dcdcd8; border-radius: 8px; padding: 10px 12px; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; }
+  .notes { display: none; margin-top: 10px; } .notes.show { display: block; }
+  .park { margin-top: 56px; }
+  .park input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 10px 0; }
+  .park input:focus { outline: none; border-color: var(--ink); }
+  .plist { margin-top: 8px; font-size: 14px; display: none; } .plist.show { display: block; }
+  .plist div { display: flex; gap: 8px; padding: 6px 0; color: #444; }
+  .plist div.res span { text-decoration: line-through; color: var(--faint); }
+  .plist span { flex: 1; }
+  .tool { font-size: 13px; color: var(--bad); margin-top: 8px; }
+
+  /* journey */
+  .j { position: fixed; inset: 0; background: var(--bg); display: none; overflow: auto; }
+  .j.show { display: block; animation: fade .25s; }
+  @keyframes fade { from { opacity: 0; } }
+  .jtop { max-width: 640px; margin: 0 auto; padding: 28px 24px 0; display: flex; align-items: center; gap: 16px; }
+  .segs { flex: 1; display: flex; gap: 4px; }
+  .segs div { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
+  .segs div.done { background: var(--ink); } .segs div.now { background: var(--faint); }
+  .close { background: none; border: 0; font-size: 26px; line-height: 1; color: var(--muted); cursor: pointer; }
+  .card { max-width: 640px; margin: 0 auto; padding: 48px 24px 80px; animation: fade .3s; }
+  .card .k { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .card h2 { font-size: 26px; font-weight: 600; margin: 0 0 14px; letter-spacing: -.3px; }
+  .card .p { color: #50535a; margin: 0 0 18px; }
+  .opts { margin: 18px 0; }
+  .opt { display: block; width: 100%; text-align: left; font: inherit; background: #fff; border: 1px solid #e2e2de; border-radius: 10px;
+         padding: 13px 16px; margin: 8px 0; cursor: pointer; transition: border-color .15s; }
+  .opt:hover { border-color: #b9bbc0; } .opt.sel { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .btn { font: inherit; font-weight: 600; background: var(--ink); color: #fff; border: 0; border-radius: 10px; padding: 12px 26px; cursor: pointer; }
+  .btn:disabled { background: #d6d6d2; cursor: not-allowed; }
+  .btn.quiet { background: transparent; color: var(--ink); border: 1px solid #d6d6d2; }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 22px; }
+  .verdict { font-size: 18px; font-weight: 600; margin: 14px 0 6px; }
+  .verdict.ok { color: var(--ok); } .verdict.bad { color: var(--bad); }
+  .why { color: #50535a; font-size: 15px; }
+  .timer { font: 600 15px var(--mono); color: var(--muted); }
+  .timer.low { color: var(--bad); }
+  .rec { display: flex; align-items: center; gap: 14px; margin: 10px 0 18px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--bad); animation: pulse 1s infinite; display: none; }
+  .recording .dot { display: block; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .big-t { font: 600 34px var(--mono); }
+  .ck { display: block; padding: 8px 0; cursor: pointer; }
+  .ck input { margin-right: 10px; transform: scale(1.15); }
+  .spin { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: rot .8s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .field { margin: 12px 0; } .field label { display: block; font-size: 14px; color: #50535a; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Kepler FPGA interview</div>
+  <div class="big" id="countdown">&nbsp;</div>
+  <div class="status" id="status"></div>
+  <div class="track"><div id="track" style="width:0"></div></div>
+  <button class="link" id="advbtn" style="display:none"></button>
+  <ul class="advice" id="advice"></ul>
+  <div class="tool" id="tool"></div>
+  <div class="days" id="days"></div>
+  <div class="park">
+    <input type="text" id="pin" placeholder="Park a question for Claude...">
+    <button class="link" id="ptoggle" style="margin-top:8px"></button>
+    <div class="plist" id="plist"></div>
+  </div>
+</div>
+
+<div class="j" id="j">
+  <div class="jtop"><div class="segs" id="segs"></div><button class="close" id="jclose" title="Leave">&times;</button></div>
+  <div id="jbody"></div>
+</div>
+
+<script>
+let S = null, openBuild = false, openNotes = false, openPark = false, openAdv = false;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const post = async (p, b) => { const r = await fetch(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }); return r.json(); };
+const fmt = (iso) => new Date(iso + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+
+async function load() { S = await (await fetch("/api/state")).json(); render(); }
+
+function render() {
+  const done = S.days.filter((d) => d.done).length;
+  $("track").style.width = (100 * done / S.days.length) + "%";
+  const sc = S.schedule, n = (k) => k + " day" + (k === 1 ? "" : "s");
+  const word = { done: '<b class="on">All done</b>', on_track: '<b class="on">On track</b>',
+                 behind: `<b class="behind">${n(sc.days)} behind</b>`, ahead: `<b class="ahead">${n(sc.days)} ahead</b>` }[sc.status];
+  $("status").innerHTML = `${word} &nbsp;·&nbsp; ${done} of ${S.days.length} days done`;
+  const adv = sc.advice || [];
+  $("advbtn").style.display = (sc.status === "behind" || sc.status === "ahead") && adv.length ? "inline" : "none";
+  $("advbtn").textContent = openAdv ? "Hide" : (sc.status === "behind" ? "How to catch up" : "How to use the extra time");
+  $("advice").innerHTML = adv.map((a) => `<li>${esc(a)}</li>`).join("");
+  $("advice").classList.toggle("show", openAdv);
+  $("tool").textContent = S.tools.iverilog ? "" : "iverilog was not found, so design checks can't run. Set IVERILOG_BIN and VVP_BIN.";
+  tick();
+
+  const cur = S.days.find((d) => !d.done);
+  let h = "";
+  S.days.forEach((d) => {
+    const isCur = cur && d.id === cur.id;
+    const cls = d.done ? "done" : isCur ? "current" : "locked";
+    h += `<div class="day ${cls}"><button class="box" ${isCur ? 'id="curbox" title="I am done with this day"' : "disabled"}>${d.done ? "&#10003;" : ""}</button>
+      <div class="t">${esc(d.title)}</div><div class="d ${d.overdue ? "over" : ""}">${fmt(d.date)}</div></div>`;
+    if (isCur) {
+      h += `<div class="extra"><div class="row">
+          <button class="link" id="bt">${openBuild ? "Hide" : "What to study"}</button>
+          <button class="link" id="nt">${openNotes ? "Hide notes" : "Notes"}</button></div>
+        <div class="build ${openBuild ? "show" : ""}"><p>${esc(d.work)}</p>${d.build.map((s) => `<pre>${esc(s)}</pre>`).join("")}</div>
+        <div class="notes ${openNotes ? "show" : ""}"><textarea id="notes" placeholder="Notes and questions for Claude. Saved when you click away.">${esc(d.notes)}</textarea></div></div>`;
+    }
+  });
+  $("days").innerHTML = h;
+  if (cur) {
+    $("curbox").onclick = () => startJourney(cur);
+    $("bt").onclick = () => { openBuild = !openBuild; render(); };
+    $("nt").onclick = () => { openNotes = !openNotes; render(); };
+    $("notes").onblur = () => post("/api/notes", { day: cur.id, text: $("notes").value });
+  }
+  const open = S.parking.filter((p) => !p.resolved).length;
+  $("ptoggle").textContent = S.parking.length ? (openPark ? "Hide parked questions" : `${open} parked question${open === 1 ? "" : "s"}`) : "";
+  $("plist").classList.toggle("show", openPark);
+  $("plist").innerHTML = S.parking.slice().reverse().map((p) => `<div class="${p.resolved ? "res" : ""}"><span>${esc(p.text)}</span>
+    <button class="link" data-a="resolve" data-id="${p.id}">${p.resolved ? "reopen" : "answered"}</button>
+    <button class="link" data-a="delete" data-id="${p.id}">delete</button></div>`).join("");
+  document.querySelectorAll("#plist button").forEach((b) => b.onclick = async () => { await post("/api/parking", { action: b.dataset.a, id: Number(b.dataset.id) }); load(); });
+}
+$("advbtn").onclick = () => { openAdv = !openAdv; render(); };
+$("ptoggle").onclick = () => { openPark = !openPark; render(); };
+$("pin").onkeydown = async (e) => { if (e.key === "Enter" && $("pin").value.trim()) { await post("/api/parking", { action: "add", text: $("pin").value }); $("pin").value = ""; load(); } };
+
+function tick() {
+  if (!S) return;
+  const ms = new Date(S.interview) - new Date();
+  if (ms <= 0) { $("countdown").textContent = "Interview day"; return; }
+  const d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000) % 24;
+  $("countdown").textContent = d > 0 ? `${d} day${d === 1 ? "" : "s"}, ${h} h to go` : `${h} hours to go`;
+}
+setInterval(tick, 60000);
+
+/* ------------------------------------------------------------ journey */
+let J = null;
+const view = (html) => { $("jbody").innerHTML = `<div class="card">${html}</div>`; };
+const waitClick = (id) => new Promise((res) => { $(id).onclick = () => res(); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function segs() {
+  $("segs").innerHTML = J.steps.map((s, i) => `<div class="${s.passed ? "done" : i === J.i ? "now" : ""}"></div>`).join("");
+}
+$("jclose").onclick = () => { if (!J || J.finished || confirm("Leave now? Checks you already passed stay passed.")) closeJourney(); };
+function closeJourney() { $("j").classList.remove("show"); J = null; load(); }
+
+async function startJourney(day) {
+  const r = await post("/api/journey", { day: day.id });
+  if (r.error) return alert(r.error);
+  J = { day, steps: r.steps, i: 0, finished: false };
+  $("j").classList.add("show"); segs();
+  const left = J.steps.filter((s) => !s.passed).length;
+  view(`<div class="k">${esc(fmt(day.date))}</div><h2>Done with ${esc(day.title)}?</h2>
+    <p class="p">${left === J.steps.length ? `${J.steps.length} checks stand between you and the next day.` : `${left} of ${J.steps.length} checks left.`}
+    They are revealed one at a time. Miss one and the day stays open: come back when you're ready.</p>
+    <div class="actions"><button class="btn" id="go">Begin</button><button class="btn quiet" id="nope">Not yet</button></div>`);
+  $("nope").onclick = closeJourney;
+  await waitClick("go");
+  for (J.i = 0; J.i < J.steps.length; J.i++) {
+    const s = J.steps[J.i];
+    if (s.passed) continue;
+    segs();
+    const ok = await runStep(s);
+    if (!J) return;
+    if (!ok) return;           // the step showed its own "not yet" screen
+    s.passed = true; segs();
+  }
+  const c = await post("/api/complete", { day: day.id });
+  J.finished = true;
+  if (c.error) { view(`<h2>Almost</h2><p class="p">${esc(c.error)}</p><div class="actions"><button class="btn" id="b">Back</button></div>`); return waitClick("b").then(closeJourney); }
+  view(`<div class="k">Day complete</div><h2>${esc(day.title)} is done.</h2><p class="p">Locked in. The next day is open.</p>
+    <div class="actions"><button class="btn" id="b">Back to the list</button></div>`);
+  await waitClick("b"); closeJourney();
+}
+
+async function notYet(text, detail) {
+  J.finished = true;
+  view(`<div class="k">Not yet</div><h2>${esc(text)}</h2>${detail || ""}
+    <p class="p" style="margin-top:18px">Everything you passed stays passed. Review, then tick the day again.</p>
+    <div class="actions"><button class="btn" id="b">Back</button></div>`);
+  await waitClick("b"); closeJourney(); return false;
+}
+
+async function runStep(s) {
+  const head = `<div class="k">Check ${J.i + 1} of ${J.steps.length}</div>`;
+  if (s.type === "module" || s.type === "tb" || s.type === "file") {
+    view(`${head}<h2>${esc(s.title)}</h2><div class="rec"><div class="spin"></div><span class="p" style="margin:0">${s.type === "file" ? "Checking..." : "Simulating against the hidden test..."}</span></div>`);
+    const r = await post("/api/gate", { gate: s.gate });
+    if (r.ok) { view(`${head}<h2>${esc(s.title)}</h2><div class="verdict ok">Passed</div>`); await sleep(900); return true; }
+    return notYet(s.title + " didn't pass.", `<pre>${esc(r.output || r.error || "")}</pre>`);
+  }
+  if (s.type === "quiz") return runQuiz(s, head);
+  if (s.type === "gauntlet") return runGauntlet(s, head);
+  if (s.type === "record") return runRecord(s, head);
+  if (s.type === "written") return runWritten(s, head);
+  return runForm(s, head);
+}
+
+function questionHtml(q, head, sub) {
+  let h = `${head}<div class="k" style="margin-top:-4px">${sub}</div><h2>${esc(q.q)}</h2>`;
+  if (q.code) h += `<pre>${esc(q.code)}</pre>`;
+  if (q.kind === "mc") h += `<div class="opts">${q.options.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join("")}</div>`;
+  else h += `<div style="display:flex;gap:10px;align-items:center;max-width:300px;margin:18px 0"><input type="number" step="any" id="num"><span>${esc(q.unit || "")}</span></div>`;
+  return h;
+}
+function pickAnswer(q) {
+  return new Promise((res) => {
+    let chosen = null;
+    document.querySelectorAll(".opt").forEach((b) => b.onclick = () => {
+      document.querySelectorAll(".opt").forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); chosen = b.dataset.j; $("sub").disabled = false;
+    });
+    if (q.kind !== "mc") $("num").oninput = () => { $("sub").disabled = $("num").value === ""; };
+    $("sub").onclick = () => res(q.kind === "mc" ? chosen : $("num").value);
+  });
+}
+
+async function runQuiz(s, head) {
+  for (let i = 0; i < s.count; i++) {
+    const q = await post("/api/question", { gate: s.gate, i });
+    if (q.error) return notYet(q.error);
+    view(questionHtml(q, head, `${esc(s.title)} · question ${i + 1} of ${s.count}`) + `<div class="actions"><button class="btn" id="sub" disabled>Answer</button></div>`);
+    const ans = await pickAnswer(q);
+    const r = await post("/api/answer", { gate: s.gate, i, answer: ans });
+    if (r.error) return notYet(r.error);
+    if (!r.correct) {
+      const why = r.why ? `<p class="why">${esc(r.why)}</p>` : `<p class="why">Review this topic: ${esc(s.title)}. The explanation appears if you miss it again.</p>`;
+      return notYet("That one wasn't right.", why);
+    }
+    view(questionHtml(q, head, `${esc(s.title)} · question ${i + 1} of ${s.count}`).replace(/class="opt"/g, 'class="opt" disabled') + `<div class="verdict ok">Right</div>`);
+    await sleep(650);
+  }
+  return true;
+}
+
+async function runGauntlet(s, head) {
+  view(`${head}<h2>${esc(s.title)}</h2><p class="p">${s.count} snippets, ${s.seconds} seconds each. You need ${s.need}. Say the bug out loud before you click, like in the interview.</p>
+    <div class="actions"><button class="btn" id="go">Start</button></div>`);
+  await waitClick("go");
+  let last = null;
+  for (let i = 0; i < s.count; i++) {
+    const q = await post("/api/question", { gate: s.gate, i });
+    if (q.error) return notYet(q.error);
+    view(questionHtml(q, head, `Snippet ${i + 1} of ${s.count} &nbsp; <span class="timer" id="tm">${s.seconds}s</span>`) + `<div class="actions"><button class="btn" id="sub" disabled>Answer</button></div>`);
+    let left = s.seconds, timedOut = false;
+    const ans = await new Promise((res) => {
+      const iv = setInterval(() => { left--; const t = $("tm"); if (t) { t.textContent = left + "s"; t.classList.toggle("low", left <= 10); }
+        if (left <= 0) { clearInterval(iv); timedOut = true; res(null); } }, 1000);
+      pickAnswer(q).then((a) => { clearInterval(iv); res(a); });
+    });
+    last = await post("/api/answer", { gate: s.gate, i, answer: ans });
+    if (last.error) return notYet(last.error);
+    view(`${head}<div class="verdict ${last.correct ? "ok" : "bad"}">${last.correct ? "Right" : timedOut ? "Out of time" : "Not that one"}</div><p class="why">${esc(last.why || "")}</p>
+      <div class="actions"><button class="btn" id="nx">${i + 1 < s.count ? "Next snippet" : "See score"}</button></div>`);
+    await waitClick("nx");
+  }
+  if (last && last.passed) { view(`${head}<h2>${last.score} of ${s.count}</h2><div class="verdict ok">Passed</div>`); await sleep(1200); return true; }
+  return notYet(`${last ? last.score : 0} of ${s.count}. You need ${s.need}.`);
+}
+
+async function runRecord(s, head) {
+  view(`${head}<h2>${esc(s.prompt)}</h2><p class="p">Speak as if the interviewer just asked. At least ${s.min_seconds} seconds.</p>
+    <div class="rec" id="recw"><button class="btn" id="rb">Start recording</button><div class="dot"></div><span class="big-t" id="rt">0:00</span></div>
+    <div id="after"></div>`);
+  let rec, chunks = [], start = 0, iv, blob, secs = 0;
+  return new Promise((resolve) => {
+    $("rb").onclick = async () => {
+      if (rec && rec.state === "recording") { rec.stop(); return; }
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (e) { $("after").innerHTML = `<p class="why">Microphone not available: ${esc(e.message)}</p>`; return; }
+      rec = new MediaRecorder(stream); chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = async () => {
+        clearInterval(iv); secs = (Date.now() - start) / 1000; $("recw").classList.remove("recording");
+        stream.getTracks().forEach((t) => t.stop());
+        blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        $("rb").textContent = "Record again";
+        const c = await post("/api/checklist", { gate: s.gate });
+        $("after").innerHTML = `<audio controls src="${URL.createObjectURL(blob)}" style="width:100%;margin:6px 0 16px"></audio>
+          <p class="p"><b>Now be honest.</b> Tick only what you actually covered.</p>
+          ${c.checklist.map((x, i) => `<label class="ck"><input type="checkbox" value="${i}">${esc(x)}</label>`).join("")}
+          <div class="actions"><button class="btn" id="save">Submit</button></div>`;
+        $("save").onclick = async () => {
+          const ticked = [...document.querySelectorAll(".ck input:checked")].map((x) => Number(x.value));
+          $("save").disabled = true;
+          const r = await (await fetch(`/api/record?gate=${s.gate}&seconds=${secs.toFixed(1)}&ticked=${encodeURIComponent(JSON.stringify(ticked))}`, { method: "POST", body: blob })).json();
+          if (r.ok) { view(`${head}<h2>${esc(s.title)}</h2><div class="verdict ok">Saved and passed</div>`); await sleep(900); resolve(true); }
+          else resolve(notYet("Not quite.", `<p class="why">${esc(r.output || r.error)}</p>`));
+        };
+      };
+      rec.start(); start = Date.now(); $("recw").classList.add("recording"); $("rb").textContent = "Stop"; $("after").innerHTML = "";
+      iv = setInterval(() => { const t = Math.floor((Date.now() - start) / 1000); $("rt").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }, 250);
+    };
+  });
+}
+
+async function runWritten(s, head) {
+  const answers = {};
+  for (let i = 0; i < s.prompts.length; i++) {
+    const p = s.prompts[i];
+    view(`${head}<div class="k" style="margin-top:-4px">${esc(s.title)} · ${i + 1} of ${s.prompts.length}</div><h2>${esc(p.label)}</h2>
+      <textarea id="wa" style="min-height:160px" placeholder="At least ${p.min_words} words, in your own words."></textarea>
+      <div class="actions"><button class="btn" id="nx" disabled>${i + 1 < s.prompts.length ? "Next" : "Submit"}</button><span class="timer" id="wc">0 words</span></div>`);
+    $("wa").oninput = () => { const n = ($("wa").value.match(/\S+/g) || []).length; $("wc").textContent = n + " words"; $("nx").disabled = n < p.min_words; };
+    $("wa").focus();
+    await waitClick("nx");
+    answers[p.key] = $("wa").value;
+  }
+  const r = await post("/api/gate", { gate: s.gate, answers });
+  if (r.ok) return true;
+  return notYet("Not quite.", `<p class="why">${esc(r.output || r.error)}</p>`);
+}
+
+async function runForm(s, head) {
+  let body = "";
+  if (s.type === "report") body = `<p class="p">${esc(s.spec)}</p>` + s.fields.map((f) => `<div class="field"><label>${esc(f.label)}</label>
+      <input type="${f.kind === "num" ? "number" : "text"}" step="any" data-k="${f.key}"></div>`).join("");
+  if (s.type === "mock") body = `<p class="p">${esc(s.spec)}</p>` + ["project", "timing", "debug"].map((k) => `<div class="field"><label>${k === "debug" ? "Debugging" : k[0].toUpperCase() + k.slice(1)} (1 to 5)</label>
+      <select data-s="${k}"><option value="">-</option>${[1,2,3,4,5].map((n) => `<option>${n}</option>`).join("")}</select></div>`).join("") +
+      `<div class="field"><label>Weak spots, one per line (at least 3)</label><textarea id="weak"></textarea></div>
+       <label class="ck"><input type="checkbox" id="att">I did a full 30-minute mock with Claude</label>`;
+  if (s.type === "summary") body = `<p class="p">${esc(s.spec)}</p><textarea id="sum" style="min-height:200px"></textarea>
+      <div class="timer" id="wc">0 words</div><label class="ck"><input type="checkbox" id="sent">Sent to Bhumi</label>`;
+  view(`${head}<h2>${esc(s.title)}</h2>${body}<div class="actions"><button class="btn" id="go">Submit</button></div>`);
+  if ($("sum")) $("sum").oninput = () => { $("wc").textContent = ($("sum").value.match(/\S+/g) || []).length + " words"; };
+  await waitClick("go");
+  let payload = {};
+  if (s.type === "report") { payload.fields = {}; document.querySelectorAll("[data-k]").forEach((x) => payload.fields[x.dataset.k] = x.value); }
+  if (s.type === "mock") { payload.scores = {}; document.querySelectorAll("[data-s]").forEach((x) => payload.scores[x.dataset.s] = x.value);
+                           payload.weak = $("weak").value; payload.attest = $("att").checked; }
+  if (s.type === "summary") { payload.text = $("sum").value; payload.sent = $("sent").checked; }
+  const r = await post("/api/gate", Object.assign({ gate: s.gate }, payload));
+  if (r.ok) { view(`${head}<h2>${esc(s.title)}</h2><div class="verdict ok">${esc(r.output || "Passed")}</div>`); await sleep(1100); return true; }
+  return notYet("Not quite.", `<p class="why">${esc(r.output || r.error)}</p>`);
+}
+
+load();
+</script>
+</body>
+</html>

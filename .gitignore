@@ -3,3 +3,7 @@ sim
 *.vvp
 *.vcd
 *.fst
+
+# Tracker progress, notes and recordings (local only)
+tracker/data/
+__pycache__/
